@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lingvora | الدروس</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{min-height:100vh;background:#1b0640 url('bg-lessons.webp') center/cover no-repeat fixed;display:flex;align-items:flex-start;justify-content:center;padding:18vh 20px 30px;color:#fff}
+.box{width:100%;max-width:440px;text-align:center}
+#flagImg{width:72px;height:52px;object-fit:cover;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.5);margin-bottom:10px}
+h2{font-size:25px;text-shadow:0 2px 12px rgba(0,0,0,.9);margin-bottom:6px}
+.sub{margin-bottom:18px;font-weight:bold;text-shadow:0 2px 10px rgba(0,0,0,.9);line-height:1.7}
+button{cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;padding:15px;font-size:16px;font-weight:bold;width:100%;margin-bottom:11px;transition:.2s;text-shadow:0 1px 6px rgba(0,0,0,.5);text-align:right}
+button:hover{background:rgba(255,255,255,.28)}
+button small{display:block;font-weight:normal;font-size:13px;opacity:.92;margin-top:4px}
+.locked{opacity:.6}.done{border-color:#facc15;background:rgba(250,204,21,.22)}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-bottom:14px}
+.days button{padding:13px 2px;text-align:center;margin:0}
+.card{border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);border-radius:16px;padding:15px;margin-bottom:12px;text-align:right;line-height:1.9}
+.card h3{margin-bottom:8px}.passage{direction:ltr;text-align:left;font-size:17px}
+.word{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);border-radius:16px;padding:12px 15px;margin-bottom:9px;text-align:right}
+.word b{font-size:18px;direction:ltr}
+.word button{width:auto;margin:0;padding:9px 13px;border-radius:12px}
+.opt{text-align:center}.opt.picked{background:rgba(94,234,212,.4);border-color:#5eead4}
+.main{background:rgba(124,58,237,.4);border-color:rgba(196,181,253,.85);text-align:center}
+.center{text-align:center}
+#msg{margin:12px 0;min-height:24px;font-weight:bold;text-shadow:0 2px 8px rgba(0,0,0,.9);line-height:1.7}
+.ok{color:#6ee7b7}.err{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="box">
+  <img id="flagImg" alt="">
+  <h2 id="title">دروسك 📚</h2>
+  <p class="sub" id="info">بنجهز دروسك...</p>
+  <div id="view"></div>
+  <p id="msg"></p>
+  <button id="homeBtn" class="center" type="button">تغيير اللغة أو المستوى</button>
+  <button type="button" class="center" onclick="location.href='settings.html'">الإعدادات ⚙️</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { UNITS, UNITS_DATA } from "./curriculum.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBegIlJt4uee5HgsqJEA_bnsWN_96FiY-s",
+  authDomain: "lingvora-12ead.firebaseapp.com",
+  projectId: "lingvora-12ead",
+  storageBucket: "lingvora-12ead.firebasestorage.app",
+  messagingSenderId: "552919597524",
+  appId: "1:552919597524:web:305f8a09f455a16f935641"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+const langNames = {english:"الإنجليزي",french:"الفرنساوي",german:"الألماني",spanish:"الإسباني",italian:"الإيطالي",chinese:"الصيني",japanese:"الياباني",korean:"الكوري",turkish:"التركي",russian:"الروسي"};
+const flagCodes = {english:"gb",french:"fr",german:"de",spanish:"es",italian:"it",chinese:"cn",japanese:"jp",korean:"kr",turkish:"tr",russian:"ru"};
+
+let user = null, language = "english", doneDays = [], unit = 1;
+const key = (u, d) => language + "-" + u + "-" + d;
+const isDone = (u, d) => doneDays.includes(key(u, d));
+const unitDone = u => UNITS_DATA[u - 1].filter((_, d) => isDone(u, d + 1)).length;
+const unitOpen = i => language === "english" && i < UNITS_DATA.length && (i === 0 || unitDone(i) === 30);
+const isOpen = (u, d) => d === 1 || isDone(u, d - 1);
+
+function show(t, ok = false){ $("msg").textContent = t; $("msg").className = ok ? "ok" : "err"; }
+function shuffle(a){ return a.map(x => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map(x => x[1]); }
+function speak(text){
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "en-GB"; u.rate = .85;
+  speechSynthesis.cancel(); speechSynthesis.speak(u);
+}
+
+function renderUnits(){
+  show("");
+  $("view").innerHTML = UNITS.map((t, i) => {
+    const open = unitOpen(i);
+    return `<button type="button" data-unit="${i}" class="${open ? "" : "locked"}">
+      ${open ? "📖" : "🔒"} الوحدة ${i + 1}: ${t}
+      <small>${open ? "خلصت " + unitDone(i + 1) + " من 30 يوم ⭐" : i < UNITS_DATA.length ? "خلص الوحدة اللي قبلها عشان تفتح" : "قريبا في المنهج"}</small>
+    </button>`;
+  }).join("");
+  $("view").querySelectorAll("[data-unit]").forEach(b => b.onclick = () => {
+    const i = Number(b.dataset.unit);
+    if(unitOpen(i)){ unit = i + 1; renderDays(); }
+    else show(language === "english" ? "الوحدة دي مقفولة، خلص اللي قبلها الأول 🔒" : "منهج اللغة دي بيتبني دلوقتي، الإنجليزي جاهز الأول 🔒");
+  });
+}
+
+function renderDays(){
+  show("");
+  const data = UNITS_DATA[unit - 1];
+  $("view").innerHTML = `<h2>الوحدة ${unit}: ${UNITS[unit - 1]}</h2>
+  <p class="sub">30 يوم، كل يوم كلمات وجرامر وقطعة واختبار</p>
+  <div class="days">` + data.map((d, i) => {
+    const n = i + 1;
+    return `<button type="button" data-day="${n}" class="${isDone(unit, n) ? "done" : isOpen(unit, n) ? "" : "locked"}">${isDone(unit, n) ? "⭐" : isOpen(unit, n) ? n : "🔒"}</button>`;
+  }).join("") + `</div><button id="backUnits" class="center" type="button">رجوع للوحدات</button>`;
+  $("backUnits").onclick = renderUnits;
+  $("view").querySelectorAll("[data-day]").forEach(b => b.onclick = () => {
+    const n = Number(b.dataset.day);
+    if(isOpen(unit, n)) openLesson(n);
+    else show("اليوم ده مقفول، خلص اليوم اللي قبله وعدي اختباره 🔒");
+  });
+}
+
+function openLesson(n){
+  show("");
+  const [title, gTitle, rule, example, passage, wordsStr] = UNITS_DATA[unit - 1][n - 1];
+  const words = wordsStr.split("|").map(s => s.split("="));
+  $("view").innerHTML = `
+    <h2>اليوم ${n}: ${title}</h2>
+    <p class="sub">10 كلمات + جرامر + قطعة + اختبار</p>
+    ${words.map(([w, ar]) => `<div class="word"><div><b>${w}</b><br><span>${ar}</span></div>
+      <button type="button" data-say="${w}">🔊</button></div>`).join("")}
+    <div class="card"><h3>📐 الجرامر: ${gTitle}</h3>${rule}<br><b dir="ltr">${example}</b><br>
+      <button type="button" data-say="${example}" style="width:auto;margin-top:8px;padding:8px 13px">🔊 اسمع المثال</button></div>
+    <div class="card"><h3>📄 القطعة</h3><div class="passage">${passage}</div>
+      <button type="button" data-say="${passage}" style="width:auto;margin-top:8px;padding:8px 13px">🔊 اسمع القطعة</button></div>
+    <button id="startQuiz" class="main" type="button">ابدأ الاختبار ✍️</button>
+    <button id="backDays" class="center" type="button">رجوع للأيام</button>`;
+  $("view").querySelectorAll("[data-say]").forEach(b => b.onclick = () => speak(b.dataset.say));
+  $("backDays").onclick = renderDays;
+  $("startQuiz").onclick = () => startQuiz(n, words);
+  window.scrollTo(0, 0);
+}
+
+function wrongSentence(s){
+  const swaps = [[" is "," are "],[" are "," is "],[" am "," is "],[" has "," have "],[" have "," has "],[" was "," were "],[" were "," was "]];
+  for(const [a, b] of swaps) if(s.includes(a)) return s.replace(a, b);
+  const w = s.replace(".", "").split(" ");
+  return w.reverse().join(" ") + ".";
+}
+
+function startQuiz(n, words){
+  const data = UNITS_DATA[unit - 1];
+  const [title, gTitle, rule, example, passage] = data[n - 1];
+  const others = shuffle(data.filter((_, i) => i !== n - 1));
+  const questions = [];
+
+  shuffle(words).slice(0, 6).forEach(([w, ar]) => {
+    const wrong = shuffle(words.filter(x => x[1] !== ar)).slice(0, 3).map(x => x[1]);
+    questions.push({ q: "معنى كلمة " + w + " ايه؟", options: shuffle([ar, ...wrong]), answer: ar });
+  });
+
+  questions.push({
+    q: "📐 جرامر: اختار الجملة الصح",
+    options: shuffle([example, wrongSentence(example), others[0][3], others[1][3]]),
+    answer: example
+  });
+  questions.push({
+    q: "📐 جرامر: قاعدة النهاردة (" + gTitle + ") بتقول ايه؟",
+    options: shuffle([rule, others[0][2], others[1][2], others[2][2]]),
+    answer: rule
+  });
+
+  const firstSentence = passage.split(". ")[0] + ".";
+  questions.push({
+    q: "📄 من القطعة: ايه الجملة اللي كانت موجودة فيها؟",
+    options: shuffle([firstSentence, others[0][4].split(". ")[0] + ".", others[1][4].split(". ")[0] + ".", others[2][4].split(". ")[0] + "."]),
+    answer: firstSentence
+  });
+  const inPassage = words.find(([w]) => passage.toLowerCase().includes(w.toLowerCase().split(" ")[0])) || words[0];
+  const notIn = shuffle(words.filter(x => x[0] !== inPassage[0])).slice(0, 3).map(x => x[0]);
+  questions.push({
+    q: "📄 من القطعة: ايه الكلمة اللي ظهرت في القطعة؟",
+    options: shuffle([inPassage[0], ...notIn]),
+    answer: inPassage[0]
+  });
+
+  let picked = Array(questions.length).fill("");
+  $("view").innerHTML = `<h2>اختبار اليوم ${n} ✍️</h2>
+  <p class="sub">10 أسئلة: 6 كلمات + 2 جرامر + 2 قطعة، النجاح من 7</p>` +
+    questions.map((q, i) => `<div class="card"><h3>${i + 1}. ${q.q}</h3>` +
+      q.options.map(o => `<button type="button" class="opt" data-q="${i}" data-o="${o}">${o}</button>`).join("") +
+      `</div>`).join("") +
+    `<button id="submitQuiz" class="main" type="button">سلم الاختبار</button>
+     <button id="backLesson" class="center" type="button">رجوع للدرس</button>`;
+
+  $("view").querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    picked[Number(b.dataset.q)] = b.dataset.o;
+    b.parentElement.querySelectorAll(".opt").forEach(x => x.classList.remove("picked"));
+    b.classList.add("picked");
+  });
+  $("backLesson").onclick = () => openLesson(n);
+  $("submitQuiz").onclick = async () => {
+    if(picked.includes("")) return show("جاوب على الـ10 أسئلة كلهم الأول");
+    const score = questions.filter((q, i) => picked[i] === q.answer).length;
+    if(score >= 7){
+      try{
+        await setDoc(doc(db, "users", user.uid), { doneDays: arrayUnion(key(unit, n)) }, { merge: true });
+        if(!isDone(unit, n)) doneDays.push(key(unit, n));
+        renderDays();
+        show("برافو، جبت " + score + " من 10 وفتحت اللي بعده ⭐", true);
+      }catch(e){ show("حصل خطأ في الحفظ، حاول تاني"); }
+    }else{
+      show("جبت " + score + " من 10، محتاج 7 على الأقل. راجع الدرس وحاول تاني 💪");
+    }
+  };
+  window.scrollTo(0, 0);
+}
+
+$("homeBtn").onclick = () => location.href = "home.html";
+
+onAuthStateChanged(auth, async u => {
+  if(!u){ location.href = "index.html"; return; }
+  user = u;
+  const snap = await getDoc(doc(db, "users", u.uid));
+  const d = snap.exists() ? snap.data() : {};
+  if(!d.language){ location.href = "home.html"; return; }
+  language = d.language;
+  doneDays = d.doneDays || [];
+  $("flagImg").src = "https://flagcdn.com/w160/" + flagCodes[language] + ".png";
+  $("title").textContent = "منهج " + langNames[language] + " 📚";
+  $("info").textContent = "15 وحدة × 30 يوم = 450 يوم من الصفر للاحتراف";
+  renderUnits();
+});
+</script>
+<script src="i18n.js"></script>
+</body>
+</html>
