@@ -41,6 +41,9 @@ button small{display:block;font-weight:normal;font-size:13px;opacity:.9;margin-t
     <div id="words"></div>
     <button id="finish" class="main" type="button">خلصت الدرس ⭐</button>
     <button id="back" type="button" style="text-align:center">رجوع للدروس</button>
+    <button id="changeLang" type="button" style="text-align:center">تغيير اللغة أو المستوى</button>
+<button type="button" onclick="location.href='settings.html'" style="width:100%;margin-top:8px">الإعدادات ⚙️</button>
+</div>
   </div>
 
   <p id="msg"></p>
@@ -151,5 +154,6 @@ onAuthStateChanged(auth, async u=>{
   renderList();
 });
 </script>
+<script src="i18n.js"></script>
 </body>
 </html>
