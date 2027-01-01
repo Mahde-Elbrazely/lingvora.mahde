@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>إنجازاتي وشهاداتي - Lingvora</title>
+<style>
+body{font-family:system-ui;color:#fff;margin:0;padding:20px;min-height:100vh;background:radial-gradient(circle at top,#1e3a8a 0,#0f172a 45%,#020617 100%);background-attachment:fixed}
+h1{text-align:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;max-width:1100px;margin:auto}
+.card{background:linear-gradient(160deg,#1e293b,#0b1226);border:1px solid #334155;border-radius:16px;padding:20px}
+.bar{background:#334155;height:14px;border-radius:99px;overflow:hidden}
+.fill{background:linear-gradient(90deg,#f59e0b,#facc15);height:100%}
+button{background:linear-gradient(90deg,#f59e0b,#facc15);border:0;padding:10px 16px;border-radius:10px;font-weight:bold;cursor:pointer;margin:4px;color:#111827}
+.locked{opacity:.45}
+#cert{display:none;position:fixed;inset:0;background:rgba(0,0,0,.85);overflow:auto;padding:20px;z-index:99}
+.paper{background:linear-gradient(135deg,#0b1226,#172554);color:#fff;max-width:900px;margin:auto;padding:40px 30px;text-align:center;border:6px double #f59e0b;border-radius:16px;box-shadow:0 0 40px rgba(245,158,11,.35);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.paper h2{font-size:44px;margin:10px;color:#facc15}
+.name{font-size:40px;color:#facc15;font-weight:bold}
+.logo{width:110px;height:110px;object-fit:contain;border-radius:20px}
+.appname{font-size:28px;font-weight:bold;color:#facc15;letter-spacing:1px}
+.seal{font-size:70px}
+@media print{body>*{display:none}#cert{display:block!important;position:static;background:#0f172a;padding:0}.no-print{display:none}}
+</style>
+</head>
+<body>
+
+<script>
+const APP_NAME = "Lingvora";
+const LOGO_URL = "logo.png";
+</script>
+
+<div style="text-align:center">
+<img id="pageLogo" style="width:80px;height:80px;object-fit:contain;border-radius:16px">
+<div id="pageApp" style="font-size:24px;font-weight:bold;color:#facc15"></div>
+</div>
+
+<h1>🏆 إنجازاتي وشهاداتي</h1>
+<p style="text-align:center" id="welcome"></p>
+<div class="grid" id="grid"></div>
+
+<div id="cert">
+<div class="paper">
+<img class="logo" id="certLogo">
+<div class="appname" id="certApp"></div>
+<h2>Certificate of Achievement</h2>
+<p>شهادة إنجاز</p>
+<p>تُمنح هذه الشهادة إلى</p>
+<div class="name" id="certName"></div>
+<p>لإتمامه بنجاح</p>
+<h3 id="certTitle"></h3>
+<div class="seal">🏅</div>
+<p id="certDate"></p>
+<p>⭐ ⭐ ⭐</p>
+<p id="certFooter" style="color:#facc15;font-weight:bold"></p>
+</div>
+<p style="text-align:center" class="no-print">
+<button onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+<button onclick="document.getElementById('cert').style.display='none'">إغلاق</button>
+</p>
+</div>
+
+<script>
+const SUBJECTS=[
+ {id:"english",name:"🇬🇧 الإنجليزي",units:15,perUnit:30},
+ {id:"french",name:"🇫🇷 الفرنساوي",units:15,perUnit:30},
+ {id:"german",name:"🇩🇪 الألماني",units:15,perUnit:30},
+ {id:"spanish",name:"🇪🇸 الإسباني",units:15,perUnit:30},
+ {id:"italian",name:"🇮🇹 الإيطالي",units:15,perUnit:30},
+ {id:"turkish",name:"🇹🇷 التركي",units:15,perUnit:30},
+ {id:"russian",name:"🇷🇺 الروسي",units:15,perUnit:30},
+ {id:"chinese",name:"🇨🇳 الصيني",units:15,perUnit:30},
+ {id:"japanese",name:"🇯🇵 الياباني",units:15,perUnit:30},
+ {id:"korean",name:"🇰🇷 الكوري",units:15,perUnit:30}
+];
+
+function getStudentName(){
+ const keys=["studentName","fullName","userName","username","name","currentUser","loggedUser","user"];
+ for(const k of keys){
+  const v=localStorage.getItem(k);
+  if(!v) continue;
+  try{
+   const o=JSON.parse(v);
+   if(typeof o==="string" && o.trim()) return o;
+   if(o && typeof o==="object"){
+    const n=o.name||o.fullName||o.userName||o.username||o.studentName;
+    if(n) return n;
+   }
+  }catch(e){ if(v.trim()) return v; }
+ }
+ return "مجتهد";
+}
+
+function doneCount(id){
+ let total=0;
+ for(let i=0;i<localStorage.length;i++){
+  const k=localStorage.key(i);
+  if(!k.toLowerCase().includes(id)) continue;
+  try{
+   const v=JSON.parse(localStorage.getItem(k));
+   if(Array.isArray(v)) total+=v.filter(Boolean).length;
+   else if(v&&typeof v==="object") total+=Object.values(v).filter(x=>x===true||x==="done"||x>0).length;
+   else if(!isNaN(v)) total+=Number(v);
+  }catch(e){}
+ }
+ return total;
+}
+
+function showCert(title){
+ document.getElementById("certLogo").src=LOGO_URL;
+ document.getElementById("certApp").textContent=APP_NAME;
+ document.getElementById("certFooter").textContent=APP_NAME;
+ document.getElementById("certName").textContent=getStudentName();
+ document.getElementById("certTitle").textContent=title;
+ document.getElementById("certDate").textContent=new Date().toLocaleDateString("ar-EG");
+ document.getElementById("cert").style.display="block";
+}
+
+document.getElementById("pageLogo").src=LOGO_URL;
+document.getElementById("pageApp").textContent=APP_NAME;
+document.getElementById("welcome").textContent="أهلا بيك يا "+getStudentName()+" 👋";
+
+const grid=document.getElementById("grid");
+SUBJECTS.forEach(s=>{
+ const total=s.units*s.perUnit;
+ const done=Math.min(doneCount(s.id),total);
+ const pct=total?Math.round(done/total*100):0;
+ const unitsDone=Math.floor(done/s.perUnit);
+ let certs="";
+ for(let u=1;u<=s.units;u++){
+  const unlocked=u<=unitsDone;
+  certs+=`<button class="${unlocked?"":"locked"}" ${unlocked?`onclick="showCert('${s.name} - الوحدة ${u}')"`:"disabled"}>${unlocked?"🏅":"🔒"} وحدة ${u}</button>`;
+ }
+ if(done>=total) certs+=`<br><button onclick="showCert('${s.name} - المنهج كاملا 🎓')">🎓 شهادة التخرج الكاملة</button>`;
+ grid.innerHTML+=`<div class="card"><h3>${s.name}</h3>
+ <p>${done} / ${total} درس (${pct}%)</p>
+ <div class="bar"><div class="fill" style="width:${pct}%"></div></div>
+ <p>⭐ النجوم: ${done} &nbsp; 🏅 شهادات مفتوحة: ${unitsDone}</p>${certs}</div>`;
+});
+</script>
+</body>
+</html>
