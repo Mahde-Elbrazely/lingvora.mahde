@@ -121,9 +121,9 @@ $("form").addEventListener("submit", async (e) => {
       const name = snap.exists() ? snap.data().name : "";
       show("نورت تاني" + (name ? " يا " + name : "") + " 🎉", true);
     }
+    setTimeout(() => location.href = "home.html", 900);
   }catch(err){
     show(err.code && err.code.includes("/") ? arabicError(err) : (err.code || "حصل خطأ"));
-  }finally{
     $("submitBtn").disabled = false;
   }
 });
