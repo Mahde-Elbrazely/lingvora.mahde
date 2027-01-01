@@ -487,3 +487,4 @@ export const UNIT15 = [
 ["امتحان التخرج","امتحان المنهج كله","من الصفر للاحتراف","I can speak English with confidence.","I finished the whole English curriculum. I can speak, read, write and debate in English with confidence.","Graduation=تخرج|Curriculum=منهج|Confidence=ثقة|Speak=يتكلم|Read=يقرا|Write=يكتب|Debate=يناقش|Fluent=طليق|Success=نجاح|Proud=فخور"]
 ];
 
+export const UNITS_DATA = [UNIT1, UNIT2, UNIT3, UNIT4, UNIT5, UNIT6, UNIT7, UNIT8, UNIT9, UNIT10, UNIT11, UNIT12, UNIT13, UNIT14, UNIT15];
