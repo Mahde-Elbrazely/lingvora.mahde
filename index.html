@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lingvora | تعلم اللغات</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{min-height:100vh;background:#1b0640 url('bg.webp') center/cover no-repeat fixed;display:flex;align-items:flex-start;justify-content:center;padding:34vh 20px 20px;color:#fff}
+.box{width:100%;max-width:420px;text-align:center;padding:10px 4px}
+.sub{margin-bottom:20px;font-size:16px;font-weight:bold;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.tabs{display:flex;gap:10px;margin-bottom:14px}
+button{cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:16px;padding:15px;font-size:17px;font-weight:bold;width:100%;transition:.2s;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+button:hover{background:rgba(255,255,255,.28)}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.6;cursor:wait}
+.tab.active{background:rgba(94,234,212,.35);border-color:#5eead4}
+input{width:100%;padding:15px 16px;margin-bottom:12px;border-radius:16px;border:1px solid rgba(255,255,255,.5);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);color:#fff;font-size:16px;outline:none}
+input::placeholder{color:rgba(255,255,255,.85)}
+input:focus{border-color:#5eead4;background:rgba(255,255,255,.22)}
+.main{background:rgba(124,58,237,.35);border-color:rgba(196,181,253,.8);margin-top:4px}
+.hidden{display:none}
+#msg{margin-top:16px;min-height:24px;font-weight:bold;text-shadow:0 2px 8px rgba(0,0,0,.9);line-height:1.6}
+.ok{color:#6ee7b7}.err{color:#fca5a5}
+#logout{margin-top:10px}
+</style>
+</head>
+<body>
+<div class="box">
+  <p class="sub">اتعلم لغة جديدة، وافتح باب لعالم جديد</p>
+
+  <div class="tabs">
+    <button id="tabLogin" class="tab active" type="button">تسجيل الدخول</button>
+    <button id="tabRegister" class="tab" type="button">حساب جديد</button>
+  </div>
+
+  <form id="form">
+    <div id="registerFields" class="hidden">
+      <input id="name" type="text" placeholder="الاسم" autocomplete="name">
+      <input id="age" type="number" min="4" max="100" placeholder="السن" autocomplete="off">
+    </div>
+    <input id="email" type="email" placeholder="الإيميل" autocomplete="email" required>
+    <input id="password" type="password" placeholder="كلمة السر (6 حروف أو أكتر)" autocomplete="current-password" required minlength="6">
+    <button id="submitBtn" class="main" type="submit">دخول</button>
+  </form>
+
+  <p id="msg"></p>
+  <button id="logout" class="hidden" type="button">تسجيل الخروج</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, setDoc, getDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBegIlJt4uee5HgsqJEA_bnsWN_96FiY-s",
+  authDomain: "lingvora-12ead.firebaseapp.com",
+  projectId: "lingvora-12ead",
+  storageBucket: "lingvora-12ead.firebasestorage.app",
+  messagingSenderId: "552919597524",
+  appId: "1:552919597524:web:305f8a09f455a16f935641"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+let mode = "login";
+const $ = id => document.getElementById(id);
+const msg = $("msg");
+
+function show(text, ok = false){
+  msg.textContent = text;
+  msg.className = ok ? "ok" : "err";
+}
+
+function setMode(m){
+  mode = m;
+  $("tabLogin").classList.toggle("active", m === "login");
+  $("tabRegister").classList.toggle("active", m === "register");
+  $("registerFields").classList.toggle("hidden", m === "login");
+  $("submitBtn").textContent = m === "login" ? "دخول" : "إنشاء الحساب";
+  $("password").autocomplete = m === "login" ? "current-password" : "new-password";
+  show("");
+}
+$("tabLogin").onclick = () => setMode("login");
+$("tabRegister").onclick = () => setMode("register");
+
+function arabicError(e){
+  const c = e.code || "";
+  if(c.includes("email-already-in-use")) return "الإيميل ده مسجل قبل كده، سجل دخول بدل ما تعمل حساب جديد.";
+  if(c.includes("invalid-email")) return "الإيميل مكتوب غلط.";
+  if(c.includes("weak-password")) return "كلمة السر ضعيفة، خليها 6 حروف أو أكتر.";
+  if(c.includes("invalid-credential") || c.includes("wrong-password") || c.includes("user-not-found")) return "الإيميل أو كلمة السر غلط.";
+  if(c.includes("too-many-requests")) return "محاولات كتير، استنى شوية وحاول تاني.";
+  if(c.includes("network")) return "في مشكلة في النت، حاول تاني.";
+  return "حصل خطأ: " + c;
+}
+
+$("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  $("submitBtn").disabled = true;
+  show("استنى ثانية...");
+  try{
+    if(mode === "register"){
+      const name = $("name").value.trim();
+      const age = Number($("age").value);
+      if(!name) throw {code:"اكتب اسمك الأول"};
+      if(!age || age < 4 || age > 100) throw {code:"اكتب سن صحيح"};
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await setDoc(doc(db, "users", cred.user.uid), {
+        name, age, email, createdAt: serverTimestamp()
+      });
+      show("أهلا بيك في Lingvora يا " + name + " 🎉", true);
+    } else {
+      const cred = await signInWithEmailAndPassword(auth, email, password);
+      const snap = await getDoc(doc(db, "users", cred.user.uid));
+      const name = snap.exists() ? snap.data().name : "";
+      show("نورت تاني" + (name ? " يا " + name : "") + " 🎉", true);
+    }
+  }catch(err){
+    show(err.code && err.code.includes("/") ? arabicError(err) : (err.code || "حصل خطأ"));
+  }finally{
+    $("submitBtn").disabled = false;
+  }
+});
+
+onAuthStateChanged(auth, user => {
+  $("logout").classList.toggle("hidden", !user);
+});
+
+$("logout").onclick = async () => {
+  await signOut(auth);
+  show("تم تسجيل الخروج", true);
+};
+</script>
+</body>
+</html>
