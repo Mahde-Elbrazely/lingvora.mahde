@@ -14,7 +14,8 @@ h2{font-size:26px;text-shadow:0 2px 12px rgba(0,0,0,.9);margin-bottom:6px}
 button{cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;padding:18px 10px;font-size:18px;font-weight:bold;transition:.2s;text-shadow:0 1px 6px rgba(0,0,0,.5)}
 button:hover{background:rgba(255,255,255,.28)}
 button:active{transform:scale(.97)}
-button .flag{display:block;font-size:34px;margin-bottom:6px}
+button .flag{display:block;margin-bottom:8px}
+button .flag img{width:56px;height:40px;object-fit:cover;border-radius:8px;box-shadow:0 3px 10px rgba(0,0,0,.45)}
 button small{display:block;font-weight:normal;font-size:13px;opacity:.9;margin-top:3px}
 .selected{background:rgba(94,234,212,.38)!important;border-color:#5eead4!important;box-shadow:0 0 18px rgba(94,234,212,.55)}
 .levels{display:flex;gap:10px;margin-bottom:22px}
@@ -31,12 +32,16 @@ button small{display:block;font-weight:normal;font-size:13px;opacity:.9;margin-t
   <p class="sub">عايز تتعلم لغة ايه؟</p>
 
   <div class="grid" id="langs">
-    <button type="button" data-lang="english"><span class="flag">🇬🇧</span>إنجليزي<small>English</small></button>
-    <button type="button" data-lang="french"><span class="flag">🇫🇷</span>فرنساوي<small>Français</small></button>
-    <button type="button" data-lang="german"><span class="flag">🇩🇪</span>ألماني<small>Deutsch</small></button>
-    <button type="button" data-lang="spanish"><span class="flag">🇪🇸</span>إسباني<small>Español</small></button>
-    <button type="button" data-lang="italian"><span class="flag">🇮🇹</span>إيطالي<small>Italiano</small></button>
-    <button type="button" data-lang="turkish"><span class="flag">🇹🇷</span>تركي<small>Türkçe</small></button>
+    <button type="button" data-lang="english"><span class="flag"><img src="https://flagcdn.com/w160/gb.png" alt="English"></span>إنجليزي<small>English</small></button>
+    <button type="button" data-lang="french"><span class="flag"><img src="https://flagcdn.com/w160/fr.png" alt="Français"></span>فرنساوي<small>Français</small></button>
+    <button type="button" data-lang="german"><span class="flag"><img src="https://flagcdn.com/w160/de.png" alt="Deutsch"></span>ألماني<small>Deutsch</small></button>
+    <button type="button" data-lang="spanish"><span class="flag"><img src="https://flagcdn.com/w160/es.png" alt="Español"></span>إسباني<small>Español</small></button>
+    <button type="button" data-lang="italian"><span class="flag"><img src="https://flagcdn.com/w160/it.png" alt="Italiano"></span>إيطالي<small>Italiano</small></button>
+    <button type="button" data-lang="chinese"><span class="flag"><img src="https://flagcdn.com/w160/cn.png" alt="中文"></span>صيني<small>中文</small></button>
+    <button type="button" data-lang="japanese"><span class="flag"><img src="https://flagcdn.com/w160/jp.png" alt="日本語"></span>ياباني<small>日本語</small></button>
+    <button type="button" data-lang="korean"><span class="flag"><img src="https://flagcdn.com/w160/kr.png" alt="한국어"></span>كوري<small>한국어</small></button>
+    <button type="button" data-lang="turkish"><span class="flag"><img src="https://flagcdn.com/w160/tr.png" alt="Türkçe"></span>تركي<small>Türkçe</small></button>
+    <button type="button" data-lang="russian"><span class="flag"><img src="https://flagcdn.com/w160/ru.png" alt="Русский"></span>روسي<small>Русский</small></button>
   </div>
 
   <p class="sub">ومستواك فيها ايه؟</p>
