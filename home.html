@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lingvora | اختر لغتك</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Tahoma,Arial,sans-serif}
+body{min-height:100vh;background:#1b0640 url('bg-home.webp') center/cover no-repeat fixed;display:flex;align-items:flex-start;justify-content:center;padding:42vh 20px 30px;color:#fff}
+.box{width:100%;max-width:440px;text-align:center}
+h2{font-size:26px;text-shadow:0 2px 12px rgba(0,0,0,.9);margin-bottom:6px}
+.sub{margin-bottom:20px;font-weight:bold;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+button{cursor:pointer;color:#fff;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-radius:18px;padding:18px 10px;font-size:18px;font-weight:bold;transition:.2s;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+button:hover{background:rgba(255,255,255,.28)}
+button:active{transform:scale(.97)}
+button .flag{display:block;font-size:34px;margin-bottom:6px}
+button small{display:block;font-weight:normal;font-size:13px;opacity:.9;margin-top:3px}
+.selected{background:rgba(94,234,212,.38)!important;border-color:#5eead4!important;box-shadow:0 0 18px rgba(94,234,212,.55)}
+.levels{display:flex;gap:10px;margin-bottom:22px}
+.levels button{flex:1;padding:14px 6px;font-size:16px}
+#save{width:100%;background:rgba(124,58,237,.4);border-color:rgba(196,181,253,.85);font-size:19px}
+#msg{margin-top:16px;min-height:24px;font-weight:bold;text-shadow:0 2px 8px rgba(0,0,0,.9);line-height:1.6}
+.ok{color:#6ee7b7}.err{color:#fca5a5}
+#logout{margin-top:8px;width:100%;padding:12px;font-size:15px}
+</style>
+</head>
+<body>
+<div class="box">
+  <h2 id="hello">أهلا بيك 👋</h2>
+  <p class="sub">عايز تتعلم لغة ايه؟</p>
+
+  <div class="grid" id="langs">
+    <button type="button" data-lang="english"><span class="flag">🇬🇧</span>إنجليزي<small>English</small></button>
+    <button type="button" data-lang="french"><span class="flag">🇫🇷</span>فرنساوي<small>Français</small></button>
+    <button type="button" data-lang="german"><span class="flag">🇩🇪</span>ألماني<small>Deutsch</small></button>
+    <button type="button" data-lang="spanish"><span class="flag">🇪🇸</span>إسباني<small>Español</small></button>
+    <button type="button" data-lang="italian"><span class="flag">🇮🇹</span>إيطالي<small>Italiano</small></button>
+    <button type="button" data-lang="turkish"><span class="flag">🇹🇷</span>تركي<small>Türkçe</small></button>
+  </div>
+
+  <p class="sub">ومستواك فيها ايه؟</p>
+  <div class="levels" id="levels">
+    <button type="button" data-level="beginner">🌱 مبتدئ</button>
+    <button type="button" data-level="intermediate">🌿 متوسط</button>
+    <button type="button" data-level="advanced">🌳 متقدم</button>
+  </div>
+
+  <button id="save" type="button">ابدأ رحلتي 🚀</button>
+  <p id="msg"></p>
+  <button id="logout" type="button">تسجيل الخروج</button>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBegIlJt4uee5HgsqJEA_bnsWN_96FiY-s",
+  authDomain: "lingvora-12ead.firebaseapp.com",
+  projectId: "lingvora-12ead",
+  storageBucket: "lingvora-12ead.firebasestorage.app",
+  messagingSenderId: "552919597524",
+  appId: "1:552919597524:web:305f8a09f455a16f935641"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+
+let user = null, language = "", level = "";
+
+function show(text, ok = false){
+  $("msg").textContent = text;
+  $("msg").className = ok ? "ok" : "err";
+}
+
+function pick(containerId, attr, setter){
+  $(containerId).addEventListener("click", e => {
+    const btn = e.target.closest("button");
+    if(!btn) return;
+    [...$(containerId).children].forEach(b => b.classList.remove("selected"));
+    btn.classList.add("selected");
+    setter(btn.dataset[attr]);
+    show("");
+  });
+}
+pick("langs", "lang", v => language = v);
+pick("levels", "level", v => level = v);
+
+onAuthStateChanged(auth, async u => {
+  if(!u){ location.href = "index.html"; return; }
+  user = u;
+  const snap = await getDoc(doc(db, "users", u.uid));
+  if(snap.exists()){
+    const d = snap.data();
+    if(d.name) $("hello").textContent = "أهلا بيك يا " + d.name + " 👋";
+    if(d.language){
+      language = d.language;
+      document.querySelector(`[data-lang="${d.language}"]`)?.classList.add("selected");
+    }
+    if(d.level){
+      level = d.level;
+      document.querySelector(`[data-level="${d.level}"]`)?.classList.add("selected");
+    }
+  }
+});
+
+$("save").onclick = async () => {
+  if(!language) return show("اختار لغة الأول");
+  if(!level) return show("اختار مستواك كمان");
+  $("save").disabled = true;
+  show("بنحفظ اختيارك...");
+  try{
+    await setDoc(doc(db, "users", user.uid), { language, level }, { merge: true });
+    show("تمام، اتحفظ اختيارك 🎉", true);
+    setTimeout(() => location.href = "lessons.html", 900);
+  }catch(e){
+    show("حصل خطأ في الحفظ، حاول تاني");
+  }finally{
+    $("save").disabled = false;
+  }
+};
+
+$("logout").onclick = async () => {
+  await signOut(auth);
+  location.href = "index.html";
+};
+</script>
+</body>
+</html>
